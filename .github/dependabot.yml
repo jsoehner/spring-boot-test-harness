@@ -1,62 +1,59 @@
 version: 2
+multi-ecosystem-groups:
+  all-minor-and-patch:
+    schedule:
+      interval: weekly
+      day: monday
+      time: 06:00
+      timezone: UTC
 updates:
 - package-ecosystem: github-actions
   directory: /
   schedule:
     interval: daily
-    day: monday
-  open-pull-requests-limit: 5
-  cooldown:
-    default-days: 7
-  commit-message:
-    prefix: ci
-    include: scope
-  labels:
-  - dependencies
-  - security-governance
+  open-pull-requests-limit: 10
   assignees:
   - jsoehner
+  commit-message:
+    prefix: ci(deps)
+  groups:
+    gha-minor-and-patch:
+      patterns:
+      - '*'
+      update-types:
+      - minor
+      - patch
+- package-ecosystem: maven
+  directory: /target_app
+  multi-ecosystem-group: all-minor-and-patch
+  open-pull-requests-limit: 10
+  cooldown:
+    default-days: 4
+  assignees:
+  - jsoehner
+  commit-message:
+    prefix: chore(deps)
+  groups:
+    java-maven-updates:
+      patterns:
+      - '*'
+      update-types:
+      - minor
+      - patch
 - package-ecosystem: pip
   directory: /
-  schedule:
-    interval: weekly
-    day: monday
+  multi-ecosystem-group: all-minor-and-patch
   open-pull-requests-limit: 10
   cooldown:
-    default-days: 7
+    default-days: 4
+  assignees:
+  - jsoehner
   commit-message:
     prefix: chore(deps)
-  labels:
-  - dependencies
-  - python
-  - security-governance
-- package-ecosystem: npm
-  directory: /
-  schedule:
-    interval: weekly
-    day: monday
-  open-pull-requests-limit: 10
-  cooldown:
-    default-days: 7
-  commit-message:
-    prefix: chore(deps)
-  labels:
-  - dependencies
-  - javascript
-  - security-governance
-- package-ecosystem: docker
-  directory: /
-  schedule:
-    interval: weekly
-    day: monday
-  open-pull-requests-limit: 5
-  cooldown:
-    default-days: 7
-  ignore:
-  - dependency-name: eclipse-temurin
-    update-types:
-    - version-update:semver-major
-  labels:
-  - dependencies
-  - docker
-  - security-governance
+  groups:
+    python-updates:
+      patterns:
+      - '*'
+      update-types:
+      - minor
+      - patch
