@@ -19,3 +19,7 @@ target_app/target/surefire-reports/
 .app.log
 .app_pid
 .vm_pid
+.host_bridge_pid
+.ns_bridge_pid
+.firecracker/
+**/.linux_host_id

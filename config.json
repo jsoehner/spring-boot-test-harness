@@ -1,27 +1,25 @@
 {
-  "kernel_image_path": "/usr/local/bin/kernel.img",
   "boot-source": {
-    "kernel_image_path": "/usr/local/bin/kernel.img"
-  },
-  "boot_timeout_ms": 10000,
-  "machine_config": {
-    "vm_name": "harness-target-app",
-    "cpu_model": "host",
-    "cpu_count": 2,
-    "mem_size": 1024,
-    "port_mappings": [
-      {
-        "guest_port": 8080,
-        "host_port": 8080,
-        "host_protocol": "tcp"
-      }
-    ]
+    "kernel_image_path": "/home/jsoehner/spring-boot-test-harness/.firecracker/kernel.img",
+    "boot_args": "console=ttyS0 reboot=k panic=1 pci=off init=/usr/sbin/fc-init"
   },
   "drives": [
     {
-      "drive_id": "root",
-      "path_on_host": "/usr/local/bin/rootfs.img",
-      "is_root_device": true
+      "drive_id": "rootfs",
+      "path_on_host": "/home/jsoehner/spring-boot-test-harness/.firecracker/rootfs.img",
+      "is_root_device": true,
+      "is_read_only": false
+    }
+  ],
+  "machine-config": {
+    "vcpu_count": 2,
+    "mem_size_mib": 1024
+  },
+  "network-interfaces": [
+    {
+      "iface_id": "eth0",
+      "guest_mac": "AA:FC:00:00:00:01",
+      "host_dev_name": "fc-tap0"
     }
   ]
 }

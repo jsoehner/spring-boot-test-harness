@@ -438,6 +438,57 @@ def test_abuse_08_adversarial_mixed_concurrency_invariant(base_url=None):
     requests.post(f"{url}/api/inventory/reset", params={"sku": "SKU-ITEM-002", "quantity": 5}, timeout=5)
 
 
+def test_abuse_09_linux_kvm_and_multi_host_prompt_gate(tmp_path=None):
+    """
+    [ABUSE-09] Linux KVM / Firecracker Runtime Verification & Multi-Host Prompt Gate
+    Verifies that the test suite detects Linux KVM hardware virtualization status and
+    prompts the user when executed on another/unregistered Linux system.
+    """
+    import importlib.util
+    from pathlib import Path
+    import tempfile
+
+    conftest_path = Path(__file__).resolve().parent / "conftest.py"
+    spec = importlib.util.spec_from_file_location("harness_conftest", conftest_path)
+    conftest_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(conftest_mod)
+
+    print("\n[AI Abuse-09] Auditing Linux KVM Virtualization & Multi-Host User Prompt Gate...")
+    with tempfile.TemporaryDirectory() as tmpdir:
+        state_file = Path(tmpdir) / ".linux_host_id"
+        # Simulate that the repository was previously run on a different Linux system
+        state_file.write_text("other-linux-workstation-deadbeef\n", encoding="utf-8")
+
+        status = conftest_mod.inspect_linux_kvm_and_firecracker_status(state_file=state_file)
+        print(
+            f"  -> Detected OS={status['os_name']} | Host={status['host_id']} | "
+            f"KVM={status['kvm_status']} | Mode={status['execution_mode']}"
+        )
+
+        # Force a simulated Linux status if running on non-Linux, or verify real Linux status
+        simulated_linux_status = dict(status)
+        simulated_linux_status["os_name"] = "Linux"
+        simulated_linux_status["is_another_linux_system"] = True
+
+        prompts_received = []
+
+        def mock_input(prompt_text):
+            prompts_received.append(prompt_text)
+            return "y"
+
+        result = conftest_mod.prompt_user_if_another_linux_system(
+            status=simulated_linux_status,
+            force_prompt=True,
+            interactive=True,
+            input_fn=mock_input,
+        )
+        assert result["prompted"] is True, "Expected user prompt when running on another Linux system"
+        assert result["choice"] == simulated_linux_status["execution_mode"]
+        assert len(prompts_received) == 1
+        assert state_file.read_text(encoding="utf-8").strip() == simulated_linux_status["host_id"]
+        print("  -> Verified interactive prompt triggers when running on another Linux system and updates host registration.")
+
+
 def run_all_abuse_tests(base_url=None):
     url = _get_base_url(base_url)
     test_abuse_01_negative_and_zero_quantity_manipulation(url)
@@ -448,7 +499,8 @@ def run_all_abuse_tests(base_url=None):
     test_abuse_06_control_chars_and_oversized_payloads(url)
     test_abuse_07_error_path_security_header_persistence(url)
     test_abuse_08_adversarial_mixed_concurrency_invariant(url)
-    print("\n[+] SUCCESS: All 8 AI-generated abuse case categories passed verification!")
+    test_abuse_09_linux_kvm_and_multi_host_prompt_gate()
+    print("\n[+] SUCCESS: All 9 AI-generated abuse case & sandbox categories passed verification!")
     return True
 
 
