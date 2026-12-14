@@ -1,5 +1,10 @@
 name: "Reusable Spring Boot Test Harness"
 
+# Least-privilege GITHUB_TOKEN: this workflow only reads repository contents
+# (checkout, setup, build, artifact upload). No job writes to the repository.
+permissions:
+  contents: read
+
 on:
   workflow_call:
     inputs:
