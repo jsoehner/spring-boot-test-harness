@@ -24,7 +24,7 @@ on:
         type: string
         default: "jsoehner/spring-boot-test-harness"
       harness-ref:
-        description: "Branch or ref of the test harness. Defaults to master."
+        description: "Full 40-character commit SHA of the test harness. Mutable branch/tag refs are rejected."
         required: false
         type: string
         default: "master"
@@ -96,6 +96,15 @@ jobs:
     name: "Harness Audit (${{ inputs.execution-mode || 'direct' }})"
     runs-on: ubuntu-latest
     steps:
+      - name: "Validate Harness Ref (supply chain)"
+        run: |
+          REF="${{ inputs.harness-ref }}"
+          if [ -n "$REF" ] && ! printf '%s' "$REF" | grep -qE '^[0-9a-f]{40}$'; then
+            echo "::error::harness-ref must be a full 40-character commit SHA."
+            echo "::error::Mutable branch/tag refs are rejected: dependency content from untrusted refs is cache-poisonable (CWE-349)."
+            exit 1
+          fi
+
       - name: "Checkout Test Harness"
         uses: actions/checkout@v7
         with:
@@ -121,8 +130,6 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-          cache: "pip"
-          cache-dependency-path: "harness_engine/requirements.txt"
 
       - name: "Install Harness Dependencies"
         run: |
