@@ -295,58 +295,83 @@ class OrderController {
     private final WorkOrderService workOrderService = new WorkOrderService();
     private static final String AUTH_TOKEN = "secure-secret-key";
 
+    /** Allow-list for user-supplied tokens: letters, digits, dot, dash, underscore only. */
+    private static final Pattern SAFE_TOKEN_PATTERN = Pattern.compile("^[A-Za-z0-9_.-]{1,64}$");
+    /** Allow-list for the order id path variable: strict base-10 integer, max 12 digits. */
+    private static final Pattern ORDER_ID_PATTERN = Pattern.compile("^\\d{1,12}$");
+
+    private static boolean isSafeToken(String value) {
+        return value != null && SAFE_TOKEN_PATTERN.matcher(value).matches();
+    }
+
+    private static boolean isOrderId(String value) {
+        return value != null && ORDER_ID_PATTERN.matcher(value).matches();
+    }
+
+    private static ResponseEntity<Map<String, Object>> badRequest(String code, String message) {
+        return ResponseEntity.badRequest().body(Map.of("error", code, "message", message));
+    }
+
+    private static ResponseEntity<Map<String, Object>> unauthorized(String message) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("error", "UNAUTHORIZED", "message", message));
+    }
+
     @PostMapping("/bill/{id}")
-    public ResponseEntity<String> billOrder(
+    public ResponseEntity<Map<String, Object>> billOrder(
             @RequestHeader(value = "X-API-KEY", required = false) String apiKey,
             @PathVariable String id,
             @RequestHeader(value = "X-USER-ID", required = false) String userId) {
 
         if (!AUTH_TOKEN.equals(apiKey)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Error: Invalid API Key");
+            return unauthorized("Invalid API Key");
         }
-
-        if (userId == null || userId.isBlank()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Error: User ID required");
+        if (!isSafeToken(userId)) {
+            return badRequest("INVALID_USER_ID", "User ID must be 1-64 alphanumeric, dot, dash or underscore characters");
         }
-
-        if (!id.matches("^\\d{1,12}$")) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: Invalid Order ID format. Must be numeric.");
+        if (!isOrderId(id)) {
+            return badRequest("INVALID_ORDER_ID", "Order ID must be a numeric value of 1-12 digits");
         }
 
         String result = workOrderService.billOrder(id, userId);
-
         if (result.startsWith("Error:")) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Request failed");
+            return badRequest("ORDER_BILL_FAILED", "Request failed");
         }
 
-        return ResponseEntity.ok(result);
+        // Structured JSON body: dynamic values are JSON-encoded by Jackson, never HTML.
+        return ResponseEntity.ok(Map.of(
+                "orderId", id,
+                "status", "BILLED",
+                "message", "Order " + id + " billed successfully"
+        ));
     }
 
     @PostMapping("/ship/{id}")
-    public ResponseEntity<String> shipOrder(
+    public ResponseEntity<Map<String, Object>> shipOrder(
             @RequestHeader(value = "X-API-KEY", required = false) String apiKey,
             @PathVariable String id,
             @RequestHeader(value = "X-USER-ID", required = false) String userId) {
 
         if (!AUTH_TOKEN.equals(apiKey)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Error: Invalid API Key");
+            return unauthorized("Invalid API Key");
         }
-
-        if (userId == null || userId.isBlank()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Error: User ID required");
+        if (!isSafeToken(userId)) {
+            return badRequest("INVALID_USER_ID", "User ID must be 1-64 alphanumeric, dot, dash or underscore characters");
         }
-
-        if (!id.matches("^\\d{1,12}$")) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: Invalid Order ID format. Must be numeric.");
+        if (!isOrderId(id)) {
+            return badRequest("INVALID_ORDER_ID", "Order ID must be a numeric value of 1-12 digits");
         }
 
         String result = workOrderService.shipOrder(id, userId);
-
         if (result.startsWith("Error:")) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Request failed");
+            return badRequest("ORDER_SHIP_FAILED", "Request failed");
         }
 
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(Map.of(
+                "orderId", id,
+                "status", "SHIPPED",
+                "message", "Order " + id + " shipped successfully"
+        ));
     }
 }
 

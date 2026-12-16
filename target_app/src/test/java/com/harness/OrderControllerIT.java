@@ -4,14 +4,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class OrderControllerIT {
 
     @Autowired
@@ -25,7 +29,10 @@ public class OrderControllerIT {
                 .header("X-API-KEY", API_KEY)
                 .header("X-USER-ID", "user1"))
                 .andExpect(status().isOk())
-                .andExpect(content().string("Order 101 billed successfully"));
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.orderId").value("101"))
+                .andExpect(jsonPath("$.status").value("BILLED"))
+                .andExpect(jsonPath("$.message").value("Order 101 billed successfully"));
     }
 
     @Test
@@ -34,7 +41,7 @@ public class OrderControllerIT {
                 .header("X-API-KEY", API_KEY)
                 .header("X-USER-ID", "user1"))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Error: Invalid Order ID format. Must be numeric."));
+                .andExpect(jsonPath("$.error").value("INVALID_ORDER_ID"));
     }
 
     @Test
@@ -49,7 +56,9 @@ public class OrderControllerIT {
                 .header("X-API-KEY", API_KEY)
                 .header("X-USER-ID", "user2"))
                 .andExpect(status().isOk())
-                .andExpect(content().string("Order 102 shipped successfully"));
+                .andExpect(jsonPath("$.orderId").value("102"))
+                .andExpect(jsonPath("$.status").value("SHIPPED"))
+                .andExpect(jsonPath("$.message").value("Order 102 shipped successfully"));
     }
 
     @Test
@@ -58,7 +67,7 @@ public class OrderControllerIT {
                 .header("X-API-KEY", API_KEY)
                 .header("X-USER-ID", "user1"))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Error: Invalid Order ID format. Must be numeric."));
+                .andExpect(jsonPath("$.error").value("INVALID_ORDER_ID"));
     }
 
     @Test
@@ -67,6 +76,6 @@ public class OrderControllerIT {
                 .header("X-API-KEY", API_KEY)
                 .header("X-USER-ID", "user1"))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Request failed"));
+                .andExpect(jsonPath("$.error").value("ORDER_BILL_FAILED"));
     }
 }
